@@ -1,0 +1,1233 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>看得见的大模型</title>
+<style>
+:root{
+  --bg:#f7f5f0; --card:#fff; --ink:#1f1d1a; --sub:#6b665e; --line:#e4dfd5;
+  --acc:#c2562b; --acc-soft:#f6e3d9; --ok:#2f7d4f; --ok-soft:#e1f0e6; --warn:#b3261e; --warn-soft:#fbe4e2;
+  --c1:#fde2c8; --c2:#d8ecf7; --c3:#e3f2d6; --c4:#efdcf5; --c5:#fbf0c2; --c6:#d9e4fb;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#171614; --card:#211f1c; --ink:#ece8e1; --sub:#a09a90; --line:#36332e;
+    --acc:#e8825a; --acc-soft:#3a271e; --ok:#6fc48f; --ok-soft:#1f3327; --warn:#f08a80; --warn-soft:#3b1f1d;
+    --c1:#4a3523; --c2:#22394a; --c3:#2c3d22; --c4:#3c2a45; --c5:#433b1d; --c6:#25304a;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+header,main{max-width:860px;margin:0 auto;padding:0 20px}
+header{padding-top:48px;padding-bottom:8px}
+h1{font-size:34px;margin:0 0 6px;letter-spacing:.02em}
+header p{margin:0;color:var(--sub)}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;margin:24px 0}
+h2{font-size:22px;margin:0 0 6px}
+.lead{margin:0 0 18px;color:var(--sub)}
+.note{font-size:13px;color:var(--sub);margin:14px 0 0}
+button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 12px;border-radius:8px}
+button:hover{border-color:var(--acc)}
+button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+textarea{width:100%;min-height:72px;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+textarea:focus{outline:2px solid var(--acc-soft);border-color:var(--acc)}
+.status{font-size:13px;color:var(--sub);margin:8px 0}
+.tokgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+@media (max-width:640px){.tokgrid{grid-template-columns:1fr}}
+.tokcol{border:1px solid var(--line);border-radius:12px;padding:12px}
+.tokhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.tokhead span{font-size:12px;color:var(--sub)}
+.tokhead em{margin-left:auto;font-style:normal;font-weight:700;color:var(--acc);font-size:20px;font-variant-numeric:tabular-nums}
+.tokhead em small{font-size:12px;font-weight:400;color:var(--sub)}
+.chips{display:flex;flex-wrap:wrap;gap:3px}
+.chip{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;padding:2px 5px;border-radius:5px;white-space:pre;line-height:1.5}
+.chip.byte{background:var(--line)!important;color:var(--sub);font-size:11px}
+.k0{background:var(--c1)}.k1{background:var(--c2)}.k2{background:var(--c3)}.k3{background:var(--c4)}.k4{background:var(--c5)}.k5{background:var(--c6)}
+.prompt{font-size:22px;padding:14px 16px;border-radius:12px;background:var(--bg);margin-bottom:16px}
+.cursor{color:var(--acc);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:16px}
+@media (max-width:640px){.controls{grid-template-columns:1fr}}
+.controls label{display:block;font-size:14px;color:var(--sub)}
+.controls output{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.bar{display:grid;grid-template-columns:72px 1fr 58px;align-items:center;gap:10px;margin:4px 0;font-size:15px}
+.bar .track{height:20px;background:var(--bg);border-radius:6px;overflow:hidden}
+.bar .fill{height:100%;background:var(--acc);border-radius:6px;transition:width .25s}
+.bar .pct{text-align:right;font-variant-numeric:tabular-nums;font-size:13px;color:var(--sub)}
+.bar.cut{opacity:.35}
+.bar.cut .fill{background:var(--sub)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0 10px}
+.hint{font-size:14px;color:var(--sub)}
+#samples .chip{background:var(--acc-soft);font-family:inherit}
+.chat{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.msg{max-width:85%;padding:9px 13px;border-radius:12px;font-size:15px;position:relative;transition:opacity .2s}
+.msg.user{align-self:flex-end;background:var(--acc-soft)}
+.msg.ai{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}
+.msg .t{display:block;font-size:11px;color:var(--sub);margin-top:3px}
+.msg.out{opacity:.28;filter:grayscale(1)}
+.msg.key{box-shadow:0 0 0 2px var(--ok) inset}
+.msg.key.out{box-shadow:0 0 0 2px var(--warn) inset}
+.cutline{align-self:stretch;text-align:center;font-size:12px;color:var(--warn);border-top:2px dashed var(--warn);padding-top:4px;margin:4px 0}
+.answer{margin-top:16px;padding:14px 16px;border-radius:12px;font-size:15px}
+.answer.ok{background:var(--ok-soft)}
+.answer.bad{background:var(--warn-soft)}
+.answer b{display:block;margin-bottom:4px}
+/* ② Embedding */
+.g-吃喝{--g:#d9822b}.g-天气{--g:#3b82c4}.g-编程{--g:#7c6fd6}.g-心情{--g:#c2477a}.g-手机{--g:#2f9e6f}
+.emb{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;align-items:start}
+@media (max-width:720px){.emb{grid-template-columns:1fr}}
+#plot{width:100%;height:auto;background:var(--bg);border-radius:12px;touch-action:manipulation}
+#plot .pt{cursor:pointer}
+#plot .pt circle{fill:var(--g);stroke:var(--card);stroke-width:2;transition:r .15s}
+#plot .pt text{font-size:12px;fill:var(--sub);pointer-events:none;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+#plot .pt.sel circle{stroke:var(--ink);stroke-width:3}
+#plot .pt.sel text,#plot .pt.nb text{fill:var(--ink);font-weight:600}
+#plot .pt.dim{opacity:.35}
+#plot line{stroke:var(--acc);stroke-width:1.5;stroke-dasharray:4 3}
+#plot .simlbl{font-size:11px;fill:var(--acc);font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:3}
+@media (max-width:720px){#plot .pt:not(.sel):not(.nb) text{display:none}}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin:8px 0 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--g);margin-right:4px}
+.nbhead{font-size:13px;color:var(--sub);margin-bottom:6px}
+.nbhead b{color:var(--ink);font-size:15px;display:block}
+.nbrow{display:grid;grid-template-columns:1fr 46px;gap:4px 8px;font-size:14px;margin:8px 0}
+.nbrow .track{grid-column:1/3;height:6px;background:var(--bg);border-radius:3px;overflow:hidden}
+.nbrow .fill{height:100%;background:var(--g)}
+.nbrow .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--sub)}
+.insight{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--acc-soft);font-size:14px}
+/* ⑤ RAG */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:var(--card)}
+.seg button.on{background:var(--acc);color:#fff}
+.qs{display:flex;gap:8px;flex-wrap:wrap}
+.qs button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
+.docs{display:grid;gap:6px;margin-top:14px}
+.doc{display:grid;grid-template-columns:28px 1fr 64px;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:14px;transition:opacity .2s}
+.doc .n{font-weight:700;color:var(--sub)}
+.doc .s{font-size:12px;color:var(--sub);text-align:right;font-variant-numeric:tabular-nums}
+.doc .s .track{height:5px;background:var(--bg);border-radius:3px;margin-top:3px;overflow:hidden}
+.doc .s .fill{height:100%;background:var(--sub)}
+.doc.hit{border-color:var(--ok);background:var(--ok-soft)}
+.doc.hit .n,.doc.hit .s{color:var(--ok);font-weight:700}
+.doc.hit .s .fill{background:var(--ok)}
+.docs.off .doc{opacity:.3}
+.cite{display:inline-block;font-size:12px;font-weight:700;color:var(--ok);background:var(--card);border:1px solid var(--ok);border-radius:4px;padding:0 4px;margin:0 1px}
+/* ===== 导航与章节 ===== */
+#nav{position:sticky;top:0;z-index:20;background:var(--bg);background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);margin-top:18px}
+.navin{max-width:860px;margin:0 auto;padding:8px 20px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.navin .grp{display:flex;gap:6px;align-items:center;flex:none}
+.navin .ch{font-size:12px;color:var(--sub)}
+.navin a{color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--card);padding:3px 10px;border-radius:999px;font-size:13px;flex:none;white-space:nowrap}
+.navin a:hover,.navin a.on{border-color:var(--acc);color:var(--acc)}
+.navin a.gl{background:var(--acc);color:#fff;border-color:var(--acc)}
+@media (max-width:720px){
+  .navin{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-right:44px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+  .navin::-webkit-scrollbar{display:none}
+}
+section{scroll-margin-top:60px}
+.chapter{margin:52px 4px -6px}
+.chapter span{font-size:13px;color:var(--acc);font-weight:700;letter-spacing:.15em}
+.chapter h3{font-size:26px;margin:2px 0 4px}
+.chapter p{margin:0;color:var(--sub)}
+h4.sub{font-size:16px;margin:26px 0 8px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;background:var(--bg);padding:6px 8px;border-radius:6px;display:block;white-space:pre-wrap;word-break:break-all;margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.stat{background:var(--bg);border-radius:10px;padding:8px 10px;min-width:0}
+.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+.stat span{font-size:12px;color:var(--sub)}
+.chipsel{display:flex;gap:6px;flex-wrap:wrap}
+.chipsel button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+/* ③ 注意力 */
+.atoks{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.atok{position:relative;padding:8px 10px 20px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:18px;min-width:46px;text-align:center;font-family:inherit;color:var(--ink)}
+.atok .heat{position:absolute;inset:0;border-radius:7px;background:var(--acc);opacity:0;transition:opacity .25s;pointer-events:none}
+.atok span{position:relative}
+.atok small{position:absolute;left:0;right:0;bottom:3px;font-size:11px;color:var(--sub);text-align:center}
+.atok.sel{outline:2px solid var(--ink);outline-offset:1px}
+.atok.future{opacity:.35}
+/* ⑦ 训练 */
+.train{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}
+@media (max-width:720px){.train{grid-template-columns:1fr}}
+#field{width:300px;height:300px;max-width:100%;border-radius:12px;background:var(--bg)}
+#lossc{width:100%;height:120px;background:var(--bg);border-radius:10px;display:block}
+/* ⑧ 三阶段 */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media (max-width:640px){.steps{grid-template-columns:1fr}}
+.steps button{text-align:left;padding:10px 12px;border-radius:10px;background:var(--card)}
+.steps button b{display:block;font-size:15px}
+.steps button small{color:var(--sub);font-size:12px;line-height:1.4;display:block}
+.steps button.on{border-color:var(--acc);background:var(--acc-soft)}
+/* ⑨ Agent */
+.loop{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:6px;margin:4px 0 14px}
+.node{border:2px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;font-size:13px;color:var(--sub);transition:all .25s}
+.node b{display:block;font-size:16px;color:var(--ink)}
+.node.on{border-color:var(--acc);background:var(--acc-soft);transform:scale(1.04)}
+.arrow{color:var(--sub);font-size:18px}
+.log{display:grid;gap:8px}
+.step{border-left:3px solid var(--line);padding:4px 12px;font-size:15px;animation:fadein .3s}
+.step .k{font-size:12px;color:var(--sub);display:block}
+.step.user{border-color:var(--acc)}
+.step.think{border-color:var(--sub)}
+.step.call,.step.result{border-color:var(--ok)}
+.step.final{border-color:var(--ok);background:var(--ok-soft);border-radius:0 8px 8px 0;padding:8px 12px}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+/* ⑩ 多模态 */
+#mmc{width:100%;max-width:600px;height:auto;border-radius:10px;display:block;cursor:crosshair;background:var(--bg)}
+.mmstat{font-size:15px;margin:10px 0 0}
+.mmstat b{color:var(--acc);font-size:22px;font-variant-numeric:tabular-nums}
+.upload{font-size:14px;cursor:pointer;border:1px solid var(--line);background:var(--bg);padding:6px 12px;border-radius:8px}
+.upload input{display:none}
+/* ⑪ 显存 */
+.vres{display:grid;grid-template-columns:1fr 1.4fr;gap:20px;align-items:start;margin-top:12px}
+@media (max-width:640px){.vres{grid-template-columns:1fr}}
+.big{font-size:34px;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums;line-height:1.2}
+.devs{display:grid;gap:8px}
+.dev{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:14px}
+.dev .track{grid-column:1/3;height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
+.dev .fill{height:100%;border-radius:4px;background:var(--ok)}
+.dev.no .fill{background:var(--warn)}
+.dev .v{font-size:13px;color:var(--sub)}
+#qPlot{width:100%;height:auto;background:var(--bg);border-radius:10px}
+#qPlot .lvl{stroke:var(--line);stroke-width:1}
+#qPlot .orig{fill:none;stroke:var(--sub);stroke-width:2}
+#qPlot .qz{fill:var(--acc)}
+#qPlot .err{stroke:var(--warn);stroke-width:2}
+/* ⑫ 成本 */
+#cBars .bar{grid-template-columns:96px 1fr 90px}
+/* 术语表 */
+#gsearch{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.gfilter{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 8px}
+.gfilter button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.gcount{font-size:13px;color:var(--sub);margin-bottom:8px}
+.glist{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:640px){.glist{grid-template-columns:1fr}}
+.term{border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px}
+.term b{font-size:16px}
+.term .en{font-size:12px;color:var(--sub);margin-left:6px}
+.term p{margin:4px 0 0}
+.term a{font-size:13px;color:var(--acc);text-decoration:none;display:inline-block;margin-top:4px}
+footer{max-width:860px;margin:0 auto;padding:8px 20px 48px;font-size:13px;color:var(--sub)}
+footer a{color:var(--sub)}
+</style>
+</head>
+<body>
+<header>
+  <h1>看得见的大模型</h1>
+  <p>模型怎么读懂你的话、怎么写出回答、怎么学会说话、怎么帮你干活、跑起来要花多少钱。12 个能动手玩的模块，外加一份 AI 术语表。</p>
+</header>
+
+<nav id="nav"><div class="navin">
+  <span class="grp"><span class="ch">读</span><a href="#token">① 词元</a><a href="#embed">② 向量</a><a href="#attn">③ 注意力</a></span>
+  <span class="grp"><span class="ch">写</span><a href="#temp">④ 温度</a><a href="#ctx">⑤ 上下文</a><a href="#rag">⑥ RAG</a></span>
+  <span class="grp"><span class="ch">学</span><a href="#train">⑦ 训练</a><a href="#stages">⑧ 三阶段</a></span>
+  <span class="grp"><span class="ch">干活</span><a href="#agent">⑨ Agent</a><a href="#mm">⑩ 多模态</a></span>
+  <span class="grp"><span class="ch">跑起来</span><a href="#vram">⑪ 显存</a><a href="#cost">⑫ 成本</a></span>
+  <a href="#glossary" class="gl">术语表</a>
+</div></nav>
+
+<main>
+<!-- ==================== 第一章 读 ==================== -->
+<div class="chapter"><span>第一章</span><h3>模型怎么读</h3><p>文字进入模型之前，先被切成小块、变成数字，再互相"看一眼"。</p></div>
+
+<section id="token">
+  <h2>① 模型看到的不是字，是 Token（词元）</h2>
+  <p class="lead">模型先把文字切成一块块 token，再按 token 计费、按 token 算长度。token 在中文里常叫"词元"，看到这两个词说的是同一个东西。同一句话，不同模型切法不一样。</p>
+  <div class="presets">
+    <button data-p="今天天气真好，我们去公园散步吧。">中文</button>
+    <button data-p="The weather is really nice today, let's take a walk in the park.">English</button>
+    <button data-p="def add(a, b):&#10;    return a + b">代码</button>
+    <button data-p="饕餮、魑魅魍魉、龘">生僻字</button>
+    <button data-p="今天好开心 🎉🥳">表情</button>
+  </div>
+  <textarea id="tokInput">今天天气真好，我们去公园散步吧。</textarea>
+  <div class="status" id="tokStatus">正在加载分词器…</div>
+  <div class="tokgrid">
+    <div class="tokcol">
+      <div class="tokhead"><b>GPT-2</b><span>2019 年，词表几乎只为英文设计</span><em id="cnt-gpt2">–</em></div>
+      <div class="chips" id="chips-gpt2"></div>
+    </div>
+    <div class="tokcol">
+      <div class="tokhead"><b>GPT-4o</b><span>2024 年，词表 20 万，收了大量中文</span><em id="cnt-gpt-4o">–</em></div>
+      <div class="chips" id="chips-gpt-4o"></div>
+    </div>
+  </div>
+  <p class="note">灰色小块是"半个字"：词表里没有这个字，只好拆成字节，一个汉字可能占 2–3 个 token。这就是同样的中文，老模型更贵、更容易超长的原因。分词结果是用两个模型的真实词表在你的浏览器里算出来的。</p>
+</section>
+
+<section id="embed">
+  <h2>② 向量（Embedding）：模型怎么理解"意思"</h2>
+  <p class="lead">文字会被变成一长串数字，叫向量。意思越接近的两句话，向量越接近。语义搜索和 RAG 靠的就是它。点地图上任意一个点，看它和谁最像。</p>
+  <div class="emb">
+    <div>
+      <svg id="plot" viewBox="0 0 640 420" role="img" aria-label="句子向量地图"></svg>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div>
+      <div class="nbhead" id="nbhead"></div>
+      <div id="nblist"></div>
+    </div>
+  </div>
+  <div class="row">
+    <button data-pick="3">两个"苹果"</button>
+    <button data-pick="7">"喜欢"和"不喜欢"</button>
+    <button data-pick="12">开心和难过</button>
+  </div>
+  <div class="insight" id="insight"></div>
+  <p class="note">相似度是用中文向量模型 bge-base-zh 真实算出来的（768 维，提前算好存在页面里）。地图用 t-SNE 把 768 维压成 2 维，只保证"谁和谁挨着"，准确的远近看相似度数值。</p>
+</section>
+
+<section id="attn">
+  <h2>③ 注意力（Attention）：每个词都在看别的词</h2>
+  <p class="lead">"她"指的是谁？模型靠注意力弄清楚：读到每个词时，它会回头看前面所有的词，决定把多少注意力分给谁。这就是 Transformer 的核心，也是今天几乎所有大模型的基础。点句子里的任意一个词试试。</p>
+  <div class="row" style="margin-top:0">
+    <div class="seg"><button id="attA" class="on">……因为她饿了</button><button id="attB">……因为他吃饱了</button></div>
+  </div>
+  <div class="atoks" id="atoks"></div>
+  <div class="insight" id="attIns"></div>
+  <p class="note">注意力权重是示意数值，用来说明原理。真实模型有几十层、每层几十个"注意力头"，每个头各自关注不同的关系（指代、语法、前后文……），这里只展示其中一个头的样子。每个词只能看自己和前面的词，看不到后面的，所以模型才能一个字一个字往下写。</p>
+</section>
+
+<!-- ==================== 第二章 写 ==================== -->
+<div class="chapter"><span>第二章</span><h3>模型怎么写</h3><p>模型一个词一个词往下写：每一步都在抽签，只看得见窗口里的内容，没资料就会编。</p></div>
+
+<section id="temp">
+  <h2>④ 温度和 Top-p：模型怎么"抽签"</h2>
+  <p class="lead">模型每写一个字，都会给所有候选词打分、换算成概率，再抽一个出来。温度决定抽签有多随机，Top-p 决定哪些候选词有资格参加抽签。</p>
+  <div class="prompt">我今天中午想吃<span class="cursor">▍</span></div>
+  <div class="controls">
+    <label>温度 Temperature：<output id="tVal">1.00</output>
+      <input type="range" id="t" min="0" max="2" step="0.05" value="1"></label>
+    <label>Top-p：<output id="pVal">1.00</output>
+      <input type="range" id="p" min="0.05" max="1" step="0.05" value="1"></label>
+  </div>
+  <div id="bars"></div>
+  <div class="row">
+    <button class="primary" id="sample">让模型抽 20 次</button>
+    <span class="hint" id="tempHint"></span>
+  </div>
+  <div class="chips" id="samples"></div>
+  <p class="note">候选词的原始分数（logits）是示意数值；换算概率（softmax）、Top-p 截断和抽样的算法与真实模型相同。灰掉的候选词被 Top-p 排除，不会被抽到。</p>
+</section>
+
+<section id="ctx">
+  <h2>⑤ 上下文窗口：模型为什么会"忘事"</h2>
+  <p class="lead">模型一次只能读固定长度的 token。对话太长，最早的内容就会被挤出窗口。模型不是记性差，是根本没看到。</p>
+  <div class="controls" style="grid-template-columns:1fr">
+    <label>窗口大小：<output id="wVal">–</output> token（往左拖，把窗口变小）
+      <input type="range" id="w" min="10" max="100" step="1" value="100"></label>
+  </div>
+  <div class="chat" id="chat"></div>
+  <div class="answer" id="answer"></div>
+  <p class="note" id="ctxNote">每条消息的 token 数用 GPT-4o 的词表实时计算。真实模型的窗口有几十万 token，这里缩小了，方便演示。</p>
+</section>
+
+<section id="rag">
+  <h2>⑥ 幻觉与 RAG：先查资料，再回答</h2>
+  <p class="lead">问模型一个它没见过的事，它不会说"不知道"，而是编一个听起来很合理的答案，这就是幻觉。RAG 的做法是：先用向量从资料里找出最相关的几段，再把这几段和问题一起交给模型。</p>
+  <div class="row" style="margin-top:0">
+    <div class="qs" id="qs"></div>
+  </div>
+  <div class="row">
+    <div class="seg"><button id="modeNo" class="on">直接问模型</button><button id="modeRag">先检索资料（RAG）</button></div>
+  </div>
+  <div class="answer" id="ragAnswer"></div>
+  <div class="docs off" id="docs"></div>
+  <p class="note">资料是一份虚构的「青柠健身房会员须知」。每段资料和问题的相似度是用 bge-base-zh 真实计算的，绿色是排名前 2、被送给模型的段落；模型的回答文字是示意。</p>
+</section>
+
+<!-- ==================== 第三章 学 ==================== -->
+<div class="chapter"><span>第三章</span><h3>模型怎么学</h3><p>模型不是被一行行写出来的，是被"训练"出来的。</p></div>
+
+<section id="train">
+  <h2>⑦ 训练 = 一步步把错误变小</h2>
+  <p class="lead">下面是一个真正在你浏览器里训练的小神经网络。它要学会区分橙点和蓝点：每一步先算出自己错了多少（损失），再把每个参数往"错得更少"的方向挪一点，这叫梯度下降。点「开始训练」，看背景里的分界线怎么慢慢长出来。</p>
+  <div class="train">
+    <canvas id="field" width="300" height="300"></canvas>
+    <div>
+      <div class="row" style="margin-top:0">
+        <button class="primary" id="trGo">开始训练</button>
+        <button id="trReset">重来</button>
+        <div class="seg"><button id="dsCircle" class="on">圆圈</button><button id="dsXor">四象限</button></div>
+      </div>
+      <div class="controls" style="grid-template-columns:1fr;margin-bottom:6px">
+        <label>学习率（每一步挪多远）：<output id="lrVal">1.00</output>
+          <input type="range" id="lr" min="-2" max="1.5" step="0.05" value="0"></label>
+      </div>
+      <div class="hint" id="lrHint"></div>
+      <div class="stats">
+        <div class="stat"><b id="trStep">0</b><span>训练步数</span></div>
+        <div class="stat"><b id="trLoss">–</b><span>损失（越小越好）</span></div>
+        <div class="stat"><b id="trAcc">–</b><span>准确率</span></div>
+      </div>
+      <canvas id="lossc" width="400" height="120"></canvas>
+      <div class="hint" style="font-size:12px">↑ 损失曲线</div>
+    </div>
+  </div>
+  <div class="insight">这就是大模型训练的缩小版。这个网络只有 33 个参数、200 个训练点；GPT 这类模型有几千亿个参数，在几万亿个 token 上训练，但每一步做的事情一样：算误差、求梯度、把参数挪一小步。试试把学习率拖到最右边，看训练怎么崩掉。</div>
+  <p class="note">全部是真实计算：一个 2 → 8 → 1 的神经网络（tanh 隐藏层 + sigmoid 输出），用交叉熵损失和全量梯度下降训练，反向传播是手写的，没有用任何库。</p>
+</section>
+
+<section id="stages">
+  <h2>⑧ 预训练 → 微调 → RLHF：从"续写机器"到"助手"</h2>
+  <p class="lead">一个聊天模型要经过三个阶段才能用。同一个问题，看看每个阶段结束时模型会怎么回答。</p>
+  <div class="steps" id="stageBtns"></div>
+  <div class="chat" id="stageChat"></div>
+  <div class="insight" id="stageIns"></div>
+  <p class="note">三个阶段的回答是示意，用来说明每个阶段学到了什么。真实训练中，后两个阶段还有很多变种（比如用 AI 代替人来打分），但大框架是这样。</p>
+</section>
+
+<!-- ==================== 第四章 干活 ==================== -->
+<div class="chapter"><span>第四章</span><h3>模型怎么干活</h3><p>光会聊天不够：还要能用工具、能看图。</p></div>
+
+<section id="agent">
+  <h2>⑨ 工具调用与 Agent：模型自己不会上网</h2>
+  <p class="lead">模型本身只会输出文字。它想查天气时，会输出一段"我要调用天气工具，参数是……"，由程序替它真正去调用，再把结果放回上下文。这个"想 → 调工具 → 看结果 → 再想"的循环，就是 Agent。点「下一步」一步步看。</p>
+  <div class="loop">
+    <div class="node" id="nUser"><b>👤 你</b>提问、看回答</div><div class="arrow">⇄</div>
+    <div class="node" id="nModel"><b>🧠 模型</b>思考、决定下一步</div><div class="arrow">⇄</div>
+    <div class="node" id="nTool"><b>🔧 工具</b>天气、搜索、文件……</div>
+  </div>
+  <div class="row" style="margin-top:0">
+    <button class="primary" id="agNext">下一步</button>
+    <button id="agAuto">自动播放</button>
+    <button id="agReset">重来</button>
+    <span class="hint" id="agPos"></span>
+  </div>
+  <div class="log" id="agLog"></div>
+  <div class="insight"><b>MCP 是什么？</b>每个工具都要跟模型约定"怎么调用"。MCP（模型上下文协议）是一个统一的接口标准：工具按 MCP 写一次，Claude、Cursor、Codex 这些 AI 应用都能直接接上，有点像 AI 世界的 USB-C 接口。</div>
+  <p class="note">流程和数据是示意。真实的 Agent 会连续跑很多轮，比如 Claude Code 改一个 bug，可能要读文件、搜索、改代码、跑测试，循环几十次。</p>
+</section>
+
+<section id="mm">
+  <h2>⑩ 多模态：图片也会变成 token</h2>
+  <p class="lead">能看图的模型，会先把图片切成一个个小方块，每一块变成一个 token，然后和文字放在一起读。所以图片越大，花的 token 越多。拖动滑块，或者换一张你自己的图试试（图片只在你的浏览器里处理，不会上传）。</p>
+  <div class="controls">
+    <label>图片尺寸（长边）：<output id="mmResVal">448</output> 像素
+      <input type="range" id="mmRes" min="224" max="1344" step="112" value="448"></label>
+    <label>小方块边长：<output id="mmPatchVal">16</output> 像素
+      <input type="range" id="mmPatch" min="0" max="3" step="1" value="1"></label>
+  </div>
+  <canvas id="mmc" width="448" height="336"></canvas>
+  <div class="mmstat" id="mmStat"></div>
+  <div class="row">
+    <label class="upload"><input type="file" id="mmFile" accept="image/*"> 换一张我的图</label>
+    <button id="mmSample">用示例图</button>
+    <span class="hint">点图片上任意一块，看它是第几个 token</span>
+  </div>
+  <p class="note">切块和计数是真实计算，用的是图像 Transformer（ViT）常见的规则：切成固定大小的方块，每块一个 token。各家模型的实际规则不同，会先缩放图片，或者把相邻方块合并，所以数字只能当量级参考。</p>
+</section>
+
+<!-- ==================== 第五章 跑起来 ==================== -->
+<div class="chapter"><span>第五章</span><h3>模型怎么跑起来</h3><p>一个模型要多大的显卡？调用一次要花多少钱？</p></div>
+
+<section id="vram">
+  <h2>⑪ 参数量、显存与量化</h2>
+  <p class="lead">"7B"的意思是 70 亿个参数。跑模型时这些参数都要放进显存（或 Mac 的统一内存），每个参数占多少字节由精度决定。量化就是把每个参数存得更"粗"一点，换来更小的体积。</p>
+  <div class="row" style="margin-top:0"><span class="hint">模型大小</span><div class="chipsel" id="vSize"></div></div>
+  <div class="row"><span class="hint">精度</span><div class="seg" id="vPrec"></div></div>
+  <div class="vres">
+    <div><div class="big" id="vNeed">–</div><div class="hint" id="vDetail"></div></div>
+    <div class="devs" id="vDevs"></div>
+  </div>
+  <h4 class="sub">量化到底丢了什么？</h4>
+  <div class="controls" style="grid-template-columns:1fr;margin-bottom:6px">
+    <label>每个参数用几位来存：<output id="qBitsVal">4</output> 位
+      <input type="range" id="qBits" min="2" max="8" step="1" value="4"></label>
+  </div>
+  <svg id="qPlot" viewBox="0 0 640 200" role="img" aria-label="量化前后的参数对比"></svg>
+  <div class="hint" id="qIns"></div>
+  <p class="note">显存需求 = 参数量 × 每个参数的字节数，再加约 20% 给运行时的缓存和中间结果（这部分是估算，实际随上下文长度变化）。下面那组参数是随机生成的，量化方法（对称线性量化）和误差是真实计算。</p>
+</section>
+
+<section id="cost">
+  <h2>⑫ 调用成本与提示词缓存</h2>
+  <p class="lead">用 API 调模型按 token 收费，输入和输出分开算，输出通常贵好几倍。如果每次请求开头都是同一大段内容（系统提示词、项目说明、长文档），可以用提示词缓存：命中缓存的部分只收很少的钱。</p>
+  <div class="controls">
+    <label>每次输入：<output id="cInVal"></output> token
+      <input type="range" id="cIn" min="1000" max="200000" step="1000" value="20000"></label>
+    <label>每次输出：<output id="cOutVal"></output> token
+      <input type="range" id="cOut" min="100" max="8000" step="100" value="1000"></label>
+    <label>每天调用：<output id="cCallsVal"></output> 次
+      <input type="range" id="cCalls" min="10" max="5000" step="10" value="200"></label>
+    <label>输入里命中缓存的比例：<output id="cHitVal"></output>
+      <input type="range" id="cHit" min="0" max="95" step="5" value="0"></label>
+  </div>
+  <div class="stats" id="cStats"></div>
+  <div id="cBars"></div>
+  <div class="insight" id="cIns"></div>
+  <p class="note">计算公式是真实的；单价是示意（输入 ¥20 / 百万 token，输出 ¥80 / 百万 token，缓存命中按输入价的 10% 算），真实价格各家不同、经常调整，以官方价格页为准。</p>
+</section>
+
+<!-- ==================== 术语表 ==================== -->
+<section id="glossary">
+  <h2>AI 术语表</h2>
+  <p class="lead">常见的 AI 名词，每个用一两句大白话解释。带「去玩 →」的，上面有对应的互动模块。</p>
+  <input id="gsearch" type="search" placeholder="搜索，例如：微调、MCP、token……">
+  <div class="gfilter" id="gfilter"></div>
+  <div class="gcount" id="gcount"></div>
+  <div class="glist" id="glist"></div>
+</section>
+</main>
+
+<footer>一个模拟黑客松的 Demo · 纯前端，所有计算都在你的浏览器里完成 · <a href="https://github.com/" id="repo">源码</a></footer>
+
+<script>
+/*@EMB*/window.EMB = {"model":"Xenova/bge-base-zh-v1.5","dim":768,"sentences":[{"text":"我饿了，想吃点东西","group":"吃喝","x":0.543,"y":0.065},{"text":"中午去吃火锅吧","group":"吃喝","x":0.682,"y":0.757},{"text":"这家店的牛肉面很好吃","group":"吃喝","x":0.589,"y":0.721},{"text":"苹果很甜，我每天吃一个","group":"吃喝","x":0.466,"y":0.121},{"text":"今天外面在下大雨","group":"天气","x":0.943,"y":0.179},{"text":"明天降温，记得多穿点","group":"天气","x":1,"y":0.296},{"text":"天气预报说周末是晴天","group":"天气","x":0.987,"y":0.422},{"text":"我喜欢下雨天","group":"天气","x":0.811,"y":0.177},{"text":"我不喜欢下雨天","group":"天气","x":0.841,"y":0.084},{"text":"这段代码有个 bug","group":"编程","x":0.05,"y":0.887},{"text":"Python 的列表怎么排序","group":"编程","x":0,"y":1},{"text":"服务器又宕机了","group":"编程","x":0.093,"y":0.793},{"text":"今天心情特别好","group":"心情","x":0.703,"y":0.415},{"text":"我有点难过，不想说话","group":"心情","x":0.62,"y":0},{"text":"考试通过了，太开心了","group":"心情","x":0.632,"y":0.423},{"text":"苹果发布了新款手机","group":"手机","x":0.273,"y":0.515},{"text":"这款手机的电池很耐用","group":"手机","x":0.314,"y":0.598},{"text":"手机屏幕摔碎了","group":"手机","x":0.168,"y":0.681}],"sim":[[1,0.483,0.414,0.587,0.388,0.441,0.34,0.495,0.463,0.324,0.19,0.337,0.454,0.594,0.43,0.359,0.338,0.292],[0.483,1,0.479,0.351,0.375,0.458,0.42,0.396,0.351,0.34,0.205,0.367,0.427,0.315,0.369,0.305,0.325,0.32],[0.414,0.479,1,0.396,0.346,0.369,0.42,0.359,0.275,0.374,0.241,0.29,0.471,0.265,0.431,0.283,0.468,0.267],[0.587,0.351,0.396,1,0.316,0.392,0.372,0.51,0.425,0.307,0.202,0.206,0.468,0.397,0.413,0.489,0.44,0.252],[0.388,0.375,0.346,0.316,1,0.595,0.519,0.61,0.632,0.379,0.189,0.38,0.523,0.418,0.324,0.316,0.382,0.397],[0.441,0.458,0.369,0.392,0.595,1,0.562,0.477,0.495,0.403,0.217,0.422,0.503,0.453,0.409,0.357,0.441,0.385],[0.34,0.42,0.42,0.372,0.519,0.562,1,0.52,0.467,0.399,0.248,0.341,0.493,0.332,0.44,0.376,0.433,0.364],[0.495,0.396,0.359,0.51,0.61,0.477,0.52,1,0.803,0.277,0.179,0.209,0.566,0.43,0.426,0.297,0.424,0.273],[0.463,0.351,0.275,0.425,0.632,0.495,0.467,0.803,1,0.35,0.188,0.31,0.458,0.553,0.333,0.277,0.349,0.35],[0.324,0.34,0.374,0.307,0.379,0.403,0.399,0.277,0.35,1,0.492,0.542,0.385,0.385,0.438,0.415,0.443,0.449],[0.19,0.205,0.241,0.202,0.189,0.217,0.248,0.179,0.188,0.492,1,0.287,0.225,0.18,0.249,0.278,0.272,0.248],[0.337,0.367,0.29,0.206,0.38,0.422,0.341,0.209,0.31,0.542,0.287,1,0.37,0.37,0.323,0.389,0.383,0.504],[0.454,0.427,0.471,0.468,0.523,0.503,0.493,0.566,0.458,0.385,0.225,0.37,1,0.484,0.597,0.377,0.45,0.372],[0.594,0.315,0.265,0.397,0.418,0.453,0.332,0.43,0.553,0.385,0.18,0.37,0.484,1,0.447,0.283,0.313,0.383],[0.43,0.369,0.431,0.413,0.324,0.409,0.44,0.426,0.333,0.438,0.249,0.323,0.597,0.447,1,0.389,0.425,0.314],[0.359,0.305,0.283,0.489,0.316,0.357,0.376,0.297,0.277,0.415,0.278,0.389,0.377,0.283,0.389,1,0.567,0.481],[0.338,0.325,0.468,0.44,0.382,0.441,0.433,0.424,0.349,0.443,0.272,0.383,0.45,0.313,0.425,0.567,1,0.49],[0.292,0.32,0.267,0.252,0.397,0.385,0.364,0.273,0.35,0.449,0.248,0.504,0.372,0.383,0.314,0.481,0.49,1]],"docs":["营业时间：周一至周五 6:30–23:00，周末及法定节假日 8:00–22:00。春节期间闭馆 7 天，具体日期提前在门店公告。","会员卡转让：年卡可以转让一次，需双方本人携带身份证到前台办理，收取 200 元手续费；月卡和次卡不可转让。","冻结（停卡）：年卡每年可申请冻结一次，最长 60 天，冻结期间不计入有效期；需提前 3 天在小程序申请。","退款：开卡 7 天内且未使用过任何服务，可全额退款；超过 7 天不予退款，可按转让规则把卡转给他人。","私教课：按节购买，单节 300 元，一次购买 20 节以上打 8 折；需提前 24 小时预约，迟到超过 15 分钟视为已上课。","储物柜与淋浴：储物柜当天有效，闭馆前需清空，过夜物品会被清理；淋浴间提供洗发水和沐浴露，毛巾需自带或 5 元租用。"],"questions":["会员卡能转给朋友吗？","我办卡第 10 天了，还能退吗？","春节期间开门吗？"],"qdSim":[[0.233,0.602,0.373,0.495,0.314,0.301],[0.361,0.478,0.563,0.697,0.347,0.354],[0.478,0.159,0.247,0.18,0.255,0.31]]};/*@EMB-END*/
+</script>
+<script>
+// 普通脚本（不是 module）：直接双击打开 HTML 文件时也能运行。
+// 只有分词器需要动态加载，失败时只影响 ① 模块。
+
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+/* ---------- ① Token ---------- */
+const MODELS = ['gpt2', 'gpt-4o'];
+const toks = {};
+const input = $('#tokInput');
+
+function renderTokens() {
+  const text = input.value;
+  const chars = [...text].length;
+  for (const m of MODELS) {
+    const tk = toks[m];
+    if (!tk) continue;
+    const ids = tk.encode(text);
+    // Merge byte-fragment tokens that only decode cleanly together, but still show each fragment.
+    const html = ids.map((id, i) => {
+      const s = tk.decode([id]);
+      if (s.includes('�')) return `<span class="chip byte" title="token #${id}：半个字（字节片段）">▢</span>`;
+      const shown = s.replace(/\n/g, '↵').replace(/ /g, '·');
+      return `<span class="chip k${i % 6}" title="token #${id}">${esc(shown)}</span>`;
+    }).join('');
+    $('#chips-' + m).innerHTML = html;
+    const ratio = chars ? (ids.length / chars).toFixed(2) : '0';
+    $('#cnt-' + m).innerHTML = `${ids.length} <small>token · 每字 ${ratio}</small>`;
+  }
+}
+
+document.querySelectorAll('.presets button').forEach(b =>
+  b.addEventListener('click', () => { input.value = b.dataset.p; renderTokens(); }));
+input.addEventListener('input', renderTokens);
+
+/* ---------- ④ 温度与 Top-p ---------- */
+const CANDS = [
+  ['火锅', 3.2], ['牛肉面', 2.8], ['饺子', 2.5], ['米饭', 2.3], ['麻辣烫', 2.0],
+  ['沙拉', 1.2], ['汉堡', 1.0], ['寿司', 0.6], ['西瓜', -0.4], ['空气', -1.6], ['石头', -2.6],
+];
+const tIn = $('#t'), pIn = $('#p');
+
+function dist() {
+  const T = +tIn.value, P = +pIn.value;
+  let probs;
+  if (T < 0.05) {
+    probs = CANDS.map((_, i) => i === 0 ? 1 : 0);             // 温度≈0：永远选分最高的
+  } else {
+    const z = CANDS.map(([, l]) => l / T);
+    const mx = Math.max(...z);
+    const e = z.map(v => Math.exp(v - mx));
+    const sum = e.reduce((a, b) => a + b, 0);
+    probs = e.map(v => v / sum);
+  }
+  // Top-p：按概率从高到低累加，够 P 就停，其余淘汰
+  const order = probs.map((p, i) => [p, i]).sort((a, b) => b[0] - a[0]);
+  const keep = new Set(); let acc = 0;
+  for (const [p, i] of order) { keep.add(i); acc += p; if (acc >= P - 1e-9) break; }
+  const kept = probs.map((p, i) => keep.has(i) ? p : 0);
+  const ks = kept.reduce((a, b) => a + b, 0);
+  return { probs, final: kept.map(p => p / ks), keep };
+}
+
+function renderBars() {
+  const T = +tIn.value;
+  $('#tVal').textContent = T.toFixed(2);
+  $('#pVal').textContent = (+pIn.value).toFixed(2);
+  const { final, keep } = dist();
+  $('#bars').innerHTML = CANDS.map(([w], i) => `
+    <div class="bar ${keep.has(i) ? '' : 'cut'}">
+      <span>${w}</span>
+      <div class="track"><div class="fill" style="width:${(final[i] * 100).toFixed(2)}%"></div></div>
+      <span class="pct">${keep.has(i) ? (final[i] * 100).toFixed(1) + '%' : '淘汰'}</span>
+    </div>`).join('');
+  $('#tempHint').textContent =
+    T < 0.05 ? '温度为 0：每次都选分最高的，结果完全固定。' :
+    T < 0.5  ? '低温：几乎每次都一样。适合写代码、提取信息这类要准确的事。' :
+    T <= 1.2 ? '中温：有变化，但基本靠谱。日常聊天、写作常用这个区间。' :
+               '高温：越来越随机，"空气""石头"都可能被抽中。这就是模型开始胡言乱语的样子。';
+  $('#samples').innerHTML = '';
+}
+
+function sample() {
+  const { final } = dist();
+  const out = [];
+  for (let k = 0; k < 20; k++) {
+    let r = Math.random(), i = 0;
+    while (i < final.length - 1 && (r -= final[i]) > 0) i++;
+    while (final[i] === 0 && i > 0) i--;
+    out.push(CANDS[i][0]);
+  }
+  $('#samples').innerHTML = out.map(w => `<span class="chip">${w}</span>`).join('');
+}
+
+tIn.addEventListener('input', renderBars);
+pIn.addEventListener('input', renderBars);
+$('#sample').addEventListener('click', sample);
+renderBars();
+
+/* ---------- ⑤ 上下文窗口 ---------- */
+const CHAT = [
+  ['user', '你好！先说一下，我叫小林，我对花生严重过敏，以后推荐吃的一定要避开花生。', true],
+  ['ai', '好的小林，我记住了：推荐食物时会避开花生和所有含花生的东西。'],
+  ['user', '最近在学做饭，炒菜什么时候放盐比较好？'],
+  ['ai', '一般建议快出锅时再放盐。太早放盐，蔬菜会出水变软，肉也容易变老。炖汤可以最后十分钟再调味。'],
+  ['user', '那酱油呢？生抽和老抽有什么区别？'],
+  ['ai', '生抽颜色浅、偏咸，主要用来提鲜，适合凉拌和清炒；老抽颜色深、略带甜味，主要用来上色，红烧菜里常和生抽搭配着用。'],
+  ['user', '家里的铁锅生锈了怎么办？'],
+  ['ai', '先用钢丝球把锈刷掉，用清水冲干净后小火烘干，再用厨房纸抹一层薄薄的食用油，烧到微微冒烟就好。以后每次用完都擦干，就不容易再生锈。'],
+  ['user', '周末想请朋友来家里吃饭，帮我推荐一道拿手菜吧！'],
+];
+let counts = CHAT.map(([, t]) => Math.ceil([...t].length * 0.8)); // 分词器加载前的粗略估算
+let exact = false;
+const wIn = $('#w');
+
+function setupWindow() {
+  const total = counts.reduce((a, b) => a + b, 0);
+  wIn.min = counts[counts.length - 1];
+  wIn.max = total;
+  wIn.value = total;
+  renderChat();
+}
+
+function renderChat() {
+  const W = +wIn.value;
+  $('#wVal').textContent = W;
+  // 从最新的消息往前装，装不下的（以及更早的）全部被挤出窗口
+  const inWin = new Array(CHAT.length).fill(false);
+  let used = 0;
+  for (let i = CHAT.length - 1; i >= 0; i--) {
+    if (used + counts[i] > W) break;
+    used += counts[i]; inWin[i] = true;
+  }
+  const firstIn = inWin.indexOf(true);
+  let html = '';
+  CHAT.forEach(([role, text, key], i) => {
+    if (i === firstIn && firstIn > 0) html += `<div class="cutline">↑ 以上 ${firstIn} 条消息已被挤出窗口，模型看不到</div>`;
+    html += `<div class="msg ${role}${inWin[i] ? '' : ' out'}${key ? ' key' : ''}">${text}<span class="t">${counts[i]} token${exact ? '' : '（估算）'}${key ? ' · 关键信息' : ''}</span></div>`;
+  });
+  $('#chat').innerHTML = html;
+  const a = $('#answer');
+  if (inWin[0]) {
+    a.className = 'answer ok';
+    a.innerHTML = '<b>模型回答 ✅</b>推荐可乐鸡翅：做法简单，大人小孩都爱吃，而且完全不含花生，你可以放心吃。';
+  } else {
+    a.className = 'answer bad';
+    a.innerHTML = '<b>模型回答 ⚠️</b>推荐宫保鸡丁！下饭又好看，出锅前撒一把炸花生米，香脆加分。<br><br>模型不是故意的：第 1 条"对花生过敏"已经在窗口外，它根本没看到。长对话里的重要信息，要么在新对话里重说一遍，要么写进系统提示词或项目说明（比如 CLAUDE.md），让它每次都在窗口里。';
+  }
+}
+wIn.addEventListener('input', renderChat);
+setupWindow();
+
+/* ---------- ② Embedding ---------- */
+const GROUPS = ['吃喝', '天气', '编程', '心情', '手机'];
+let E = null, sel = 3;
+const P = s => [50 + s.x * 520, 30 + (1 - s.y) * 350];   // 归一化坐标 → SVG 坐标
+const q = t => `「${t}」`;
+
+function neighbors(i) {
+  return E.sim[i].map((v, j) => [v, j]).filter(([, j]) => j !== i).sort((a, b) => b[0] - a[0]);
+}
+
+function drawPlot() {
+  const S = E.sentences, nb = neighbors(sel), top = new Set(nb.slice(0, 3).map(([, j]) => j));
+  // 标签：靠右的点把字放左边；和已放好的标签重叠就往下挪
+  const boxes = [];
+  const labels = S.map((s, i) => {
+    const [x, y] = P(s), w = [...s.text].length * 12.5, left = s.x > 0.6;
+    let lx = left ? x - 10 - w : x + 10, ly = y + 4;
+    for (let k = 0; k < 6; k++) {
+      if (!boxes.some(b => lx < b[0] + b[2] && lx + w > b[0] && ly - 12 < b[1] && ly > b[1] - 12)) break;
+      ly += 14;
+    }
+    boxes.push([lx, ly, w]);
+    return { x: left ? lx + w : lx, y: ly, anchor: left ? 'end' : 'start' };
+  });
+  const [sx, sy] = P(S[sel]);
+  let svg = nb.slice(0, 3).map(([v, j]) => {
+    const [x, y] = P(S[j]);
+    return `<line x1="${sx}" y1="${sy}" x2="${x}" y2="${y}"/>`;
+  }).join('');
+  // 先画淡的点，再画邻居，最后画选中的点，保证重点标签在最上层
+  const rank = i => (i === sel ? 2 : top.has(i) ? 1 : 0);
+  svg += S.map((s, i) => i).sort((a, b) => rank(a) - rank(b)).map(i => {
+    const s = S[i], [x, y] = P(s), cls = ['dim', 'nb', 'sel'][rank(i)];
+    return `<g class="pt g-${s.group} ${cls}" data-i="${i}"><circle cx="${x}" cy="${y}" r="${i === sel ? 9 : 7}"/><text x="${labels[i].x}" y="${labels[i].y}" text-anchor="${labels[i].anchor}">${esc(s.text)}</text></g>`;
+  }).join('');
+  // 线和数字画在点下面会被挡，所以把数字再画一层在最上面
+  svg += nb.slice(0, 3).map(([v, j]) => {
+    const [x, y] = P(S[j]);
+    if (Math.hypot(x - sx, y - sy) < 70) return '';   // 线太短，数字会压住标签，只在右侧列表显示
+    return `<text class="simlbl" x="${(sx + x) / 2}" y="${(sy + y) / 2 - 4}" text-anchor="middle">${v.toFixed(2)}</text>`;
+  }).join('');
+  $('#plot').innerHTML = svg;
+
+  const row = ([v, j]) => `<div class="nbrow g-${S[j].group}"><span>${esc(S[j].text)}</span><span class="v">${v.toFixed(2)}</span><div class="track"><div class="fill" style="width:${Math.max(0, v) * 100}%"></div></div></div>`;
+  $('#nbhead').innerHTML = `<b>${q(esc(S[sel].text))}</b>和其他句子的相似度（1 = 完全一样）`;
+  $('#nblist').innerHTML = nb.slice(0, 5).map(row).join('') +
+    `<div class="nbhead" style="margin-top:12px">最不像的：</div>` + row(nb[nb.length - 1]);
+
+  const s = (a, b) => E.sim[a][b].toFixed(2), T = i => q(S[i].text);
+  const INS = {
+    3: `${T(3)}和${T(0)}的相似度是 ${s(3, 0)}，比和${T(15)}的 ${s(3, 15)} 还高。两句都有"苹果"，但一个是水果、一个是公司。向量看的是整句在说什么，不是有没有同一个词，这正是它比关键词搜索强的地方。`,
+    7: `${T(7)}和${T(8)}意思相反，相似度却高达 ${s(7, 8)}。这是向量的真实弱点：它很会判断"在聊什么话题"，却分不清否定。所以 RAG 检索出来的资料，还得靠模型再读一遍、自己判断。`,
+    12: `${T(12)}和${T(13)}情绪正好相反，相似度 ${s(12, 13)}；和${T(14)}是 ${s(12, 14)}，只高一点。在向量看来，它们都是"在聊心情"。`,
+  };
+  $('#insight').textContent = INS[sel] ??
+    `${T(sel)}和${T(nb[0][1])}最像（${nb[0][0].toFixed(2)}），和${T(nb[nb.length - 1][1])}最不像（${nb[nb.length - 1][0].toFixed(2)}）。`;
+}
+
+function initEmbed() {
+  $('#legend').innerHTML = GROUPS.map(g => `<span class="g-${g}"><i></i>${g}</span>`).join('');
+  $('#plot').addEventListener('click', e => {
+    const g = e.target.closest('.pt'); if (!g) return;
+    sel = +g.dataset.i; drawPlot();
+  });
+  document.querySelectorAll('[data-pick]').forEach(b =>
+    b.addEventListener('click', () => { sel = +b.dataset.pick; drawPlot(); }));
+  drawPlot();
+}
+
+/* ---------- ⑥ 幻觉与 RAG ---------- */
+const RAG = [
+  { cite: [2],
+    no: '可以的！会员卡支持随时免费转让，带上朋友到前台登记一下就行。',
+    yes: '年卡可以转让一次：你和朋友都要本人带身份证到前台办理，手续费 200 元。如果是月卡或次卡，就不能转让。' },
+  { cite: [4],
+    no: '可以退。健身房一般支持 30 天内退卡，扣掉已使用天数的费用后，余额原路退回。',
+    yes: '退不了了：只有开卡 7 天内、而且没用过任何服务，才能全额退款。不过可以按转让规则把卡转给别人，减少损失。' },
+  { cite: [1],
+    no: '春节期间正常营业，只是营业时间缩短为 10:00–18:00，祝你新年也能坚持锻炼！',
+    yes: '春节期间闭馆 7 天，具体是哪几天会提前在门店公告，记得留意一下。' },
+];
+let qi = 0, useRag = false;
+
+function renderRag() {
+  document.querySelectorAll('#qs button').forEach((b, i) => b.classList.toggle('on', i === qi));
+  $('#modeNo').classList.toggle('on', !useRag);
+  $('#modeRag').classList.toggle('on', useRag);
+  const sims = E.qdSim[qi];
+  const hits = new Set(sims.map((v, j) => [v, j]).sort((a, b) => b[0] - a[0]).slice(0, 2).map(([, j]) => j));
+  $('#docs').className = 'docs' + (useRag ? '' : ' off');
+  $('#docs').innerHTML = E.docs.map((d, j) => `
+    <div class="doc ${useRag && hits.has(j) ? 'hit' : ''}">
+      <span class="n">[${j + 1}]</span><span>${esc(d)}</span>
+      <span class="s">${useRag ? sims[j].toFixed(2) + `<div class="track"><div class="fill" style="width:${Math.max(0, sims[j]) * 100}%"></div></div>` : ''}</span>
+    </div>`).join('');
+  const r = RAG[qi], a = $('#ragAnswer');
+  if (useRag) {
+    a.className = 'answer ok';
+    a.innerHTML = `<b>模型回答 ✅（参考了检索到的资料）</b>${r.yes} ${r.cite.map(c => `<span class="cite">[${c}]</span>`).join('')}`;
+  } else {
+    a.className = 'answer bad';
+    a.innerHTML = `<b>模型回答 ⚠️（没看过资料）</b>${r.no}<br><br>听起来很像真的，语气也很肯定，但须知里根本不是这么写的。模型没见过这份资料，只能照"一般健身房"的套路编。点上面的「先检索资料（RAG）」对比一下。`;
+  }
+}
+
+function initRag() {
+  $('#qs').innerHTML = E.questions.map((t, i) => `<button data-q="${i}">${esc(t)}</button>`).join('');
+  $('#qs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { qi = +b.dataset.q; renderRag(); } });
+  $('#modeNo').addEventListener('click', () => { useRag = false; renderRag(); });
+  $('#modeRag').addEventListener('click', () => { useRag = true; renderRag(); });
+  renderRag();
+}
+
+if (window.EMB) { E = window.EMB; initEmbed(); initRag(); }
+else $('#insight').textContent = '向量数据缺失：请运行 npm run build:data。';
+
+/* ---------- 工具：读当前主题色（深浅色模式都对） ---------- */
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// 让 canvas 在高分屏上清晰：按 CSS 尺寸 × devicePixelRatio 设置画布
+function hiDPI(cv, w, h) {
+  const r = window.devicePixelRatio || 1;
+  cv.width = Math.round(w * r); cv.height = Math.round(h * r);
+  const ctx = cv.getContext('2d'); ctx.setTransform(r, 0, 0, r, 0, 0); return ctx;
+}
+
+/* ---------- ③ 注意力 ---------- */
+(() => {
+  const S = {
+    A: { toks: ['小明', '把', '苹果', '给了', '小红', '，', '因为', '她', '饿了'],
+         special: { 7: [.08, .02, .05, .07, .55, .02, .06, .15], 8: [.05, .01, .12, .04, .18, .01, .14, .40, .05] } },
+    B: { toks: ['小明', '把', '苹果', '给了', '小红', '，', '因为', '他', '吃饱了'],
+         special: { 7: [.55, .02, .05, .07, .08, .02, .06, .15], 8: [.18, .01, .12, .04, .05, .01, .14, .40, .05] } },
+  };
+  let cur = 'A', sel = 7;
+  // 没有特别设定的词：离得越近注意力越多（示意）
+  const weights = (s, i) => {
+    if (s.special[i]) return s.special[i];
+    const w = []; for (let j = 0; j <= i; j++) w.push(Math.exp(-0.6 * (i - j)));
+    const sum = w.reduce((a, b) => a + b, 0); return w.map(v => v / sum);
+  };
+  function render() {
+    const s = S[cur], w = weights(s, sel);
+    $('#attA').classList.toggle('on', cur === 'A'); $('#attB').classList.toggle('on', cur === 'B');
+    $('#atoks').innerHTML = s.toks.map((t, j) => {
+      const fut = j > sel, a = fut ? 0 : Math.min(0.75, w[j] * 1.3);
+      return `<button class="atok${j === sel ? ' sel' : ''}${fut ? ' future' : ''}" data-j="${j}">
+        <i class="heat" style="opacity:${a}"></i><span>${t}</span><small>${fut ? '看不到' : Math.round(w[j] * 100) + '%'}</small></button>`;
+    }).join('');
+    const ref = cur === 'A' ? '小红' : '小明', pr = s.toks[7];
+    $('#attIns').textContent =
+      sel === 7 ? `读到「${pr}」时，模型把 ${Math.round(w[cur === 'A' ? 4 : 0] * 100)}% 的注意力放在「${ref}」上，所以它知道「${pr}」指的是${ref}。` +
+                  (cur === 'A' ? '切换到另一句"……因为他吃饱了"看看。' : '同一个位置，换了上下文，注意力就转到了另一个人身上。这就是 Transformer 理解上下文的方式。') :
+      sel === 8 ? `「${s.toks[8]}」最关注的是「${pr}」：先弄清楚是谁${cur === 'A' ? '饿了' : '吃饱了'}，后面的话才接得上。` :
+                  `「${s.toks[sel]}」只能看到它自己和前面的词，后面的词对它是灰的。点「${pr}」看最有意思的那个。`;
+  }
+  $('#atoks').addEventListener('click', e => { const b = e.target.closest('.atok'); if (b) { sel = +b.dataset.j; render(); } });
+  $('#attA').addEventListener('click', () => { cur = 'A'; render(); });
+  $('#attB').addEventListener('click', () => { cur = 'B'; render(); });
+  render();
+})();
+
+/* ---------- ⑦ 训练：真实的小神经网络 ---------- */
+(() => {
+  const H = 8, N = 200;
+  let seed = 1;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // 可复现的随机数
+  let ds = 'circle', data, W1, b1, W2, b2, step, losses, acc, running = false, onScreen = true, broken = false;
+
+  function makeData() {
+    seed = 7; data = [];
+    for (let i = 0; i < N; i++) {
+      const x = rand() * 2 - 1, y = rand() * 2 - 1;
+      data.push([x, y, ds === 'circle' ? (x * x + y * y < 0.4 ? 1 : 0) : (x * y > 0 ? 1 : 0)]);
+    }
+  }
+  function initNet() {
+    seed = 42; const g = () => rand() * 2 - 1;
+    W1 = Array.from({ length: H }, () => [g(), g()]);
+    b1 = Array.from({ length: H }, () => g() * 0.1);
+    W2 = Array.from({ length: H }, () => g() * 0.5); b2 = 0;
+    step = 0; losses = []; acc = null; broken = false;
+  }
+  function forward(x, y) {
+    const h = W1.map((w, i) => Math.tanh(w[0] * x + w[1] * y + b1[i]));
+    const z = h.reduce((s, v, i) => s + v * W2[i], b2);
+    return [h, 1 / (1 + Math.exp(-z))];
+  }
+  // 一步全量梯度下降：前向 → 交叉熵损失 → 反向传播 → 更新参数
+  function trainStep(lr) {
+    const gW1 = W1.map(() => [0, 0]), gb1 = Array(H).fill(0), gW2 = Array(H).fill(0);
+    let gb2 = 0, loss = 0, ok = 0;
+    for (const [x, y, t] of data) {
+      const [h, p] = forward(x, y);
+      const pc = Math.min(Math.max(p, 1e-7), 1 - 1e-7);
+      loss -= t * Math.log(pc) + (1 - t) * Math.log(1 - pc);
+      if ((p > 0.5) === (t === 1)) ok++;
+      const dz = p - t; gb2 += dz;
+      for (let i = 0; i < H; i++) {
+        gW2[i] += dz * h[i];
+        const dh = dz * W2[i] * (1 - h[i] * h[i]);
+        gW1[i][0] += dh * x; gW1[i][1] += dh * y; gb1[i] += dh;
+      }
+    }
+    for (let i = 0; i < H; i++) {
+      W2[i] -= lr * gW2[i] / N; b1[i] -= lr * gb1[i] / N;
+      W1[i][0] -= lr * gW1[i][0] / N; W1[i][1] -= lr * gW1[i][1] / N;
+    }
+    b2 -= lr * gb2 / N; step++;
+    return [loss / N, ok / N];
+  }
+
+  const field = $('#field'), lossc = $('#lossc');
+  let fctx = hiDPI(field, 300, 300), lctx;
+  const off = document.createElement('canvas'); off.width = off.height = 60; const offCtx = off.getContext('2d');
+  const sizeLoss = () => { lctx = hiDPI(lossc, lossc.clientWidth || 400, 120); };
+  sizeLoss(); window.addEventListener('resize', () => { sizeLoss(); draw(); });
+
+  function draw() {
+    const c1 = cssVar('--acc'), c0 = '#3b82c4', bg = cssVar('--bg'), card = cssVar('--card');
+    const S = 300, G = 60;
+    // 先在 60×60 的小图上逐像素算预测，再平滑放大，背景就不会有网格缝
+    const rgb = h => { h = h.replace('#', ''); return [0, 2, 4].map(k => parseInt(h.slice(k, k + 2), 16)); };
+    const [B, A1, A0] = [rgb(bg), rgb(c1), rgb(c0)], img = offCtx.createImageData(G, G);
+    for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+      const p = forward((i + 0.5) / G * 2 - 1, 1 - (j + 0.5) / G * 2)[1];
+      const a = Math.abs(p - 0.5) * 0.7, C = p > 0.5 ? A1 : A0, o = (j * G + i) * 4;
+      for (let k = 0; k < 3; k++) img.data[o + k] = B[k] * (1 - a) + C[k] * a;
+      img.data[o + 3] = 255;
+    }
+    offCtx.putImageData(img, 0, 0);
+    fctx.imageSmoothingEnabled = true;
+    fctx.drawImage(off, 0, 0, S, S);
+    for (const [x, y, t] of data) {
+      fctx.beginPath(); fctx.arc((x + 1) / 2 * S, (1 - y) / 2 * S, 4, 0, 7);
+      fctx.fillStyle = t ? c1 : c0; fctx.fill(); fctx.lineWidth = 1.5; fctx.strokeStyle = card; fctx.stroke();
+    }
+    // 损失曲线
+    const W = lossc.clientWidth || 400, Hh = 120;
+    lctx.clearRect(0, 0, W, Hh);
+    if (losses.length > 1) {
+      const top = Math.max(0.8, ...losses.slice(-400)), n = losses.length;
+      lctx.strokeStyle = c1; lctx.lineWidth = 2; lctx.beginPath();
+      losses.forEach((l, k) => {
+        const px = 6 + k / (n - 1) * (W - 12), py = 8 + (1 - Math.min(l, top) / top) * (Hh - 16);
+        k ? lctx.lineTo(px, py) : lctx.moveTo(px, py);
+      });
+      lctx.stroke();
+    }
+    $('#trStep').textContent = step;
+    $('#trLoss').textContent = losses.length ? losses[losses.length - 1].toFixed(3) : '–';
+    $('#trAcc').textContent = acc == null ? '–' : Math.round(acc * 100) + '%';
+  }
+
+  const lrIn = $('#lr');
+  const lr = () => 10 ** +lrIn.value;
+  function lrHint() {
+    const v = lr();
+    $('#lrVal').textContent = v < 0.1 ? v.toFixed(3) : v.toFixed(2);
+    $('#lrHint').textContent =
+      v < 0.1 ? '学习率太小：每步只挪一点点，要训练很久才学得会。' :
+      v <= 4  ? '学习率合适：损失稳定下降，分界线慢慢成形。' :
+      v <= 15 ? '学习率偏大：步子迈太大，在最低点两边来回跳，损失忽高忽低。' :
+                '学习率太大：每一步都跨过头，越学越差，训练崩了。';
+  }
+  function loop() {
+    if (running && onScreen) {
+      for (let k = 0; k < 2; k++) {   // 每帧 2 步：快到不无聊，慢到看得清分界线怎么长出来
+        const [l, a] = trainStep(lr());
+        if (!isFinite(l)) { broken = true; running = false; break; }
+        losses.push(l); acc = a;
+      }
+      if (losses.length > 3000) losses = losses.filter((_, k) => k % 2 === 0);
+      if (step >= 6000) running = false;   // 跑够了就停，省电
+      $('#trGo').textContent = running ? '暂停' : (step ? '继续训练' : '开始训练');
+      draw();
+    }
+    requestAnimationFrame(loop);
+  }
+  function reset() { running = false; makeData(); initNet(); $('#trGo').textContent = '开始训练'; draw(); }
+  $('#trGo').addEventListener('click', () => { running = !running; $('#trGo').textContent = running ? '暂停' : '继续训练'; });
+  $('#trReset').addEventListener('click', reset);
+  $('#dsCircle').addEventListener('click', () => { ds = 'circle'; $('#dsCircle').classList.add('on'); $('#dsXor').classList.remove('on'); reset(); });
+  $('#dsXor').addEventListener('click', () => { ds = 'xor'; $('#dsXor').classList.add('on'); $('#dsCircle').classList.remove('on'); reset(); });
+  lrIn.addEventListener('input', lrHint);
+  // 滚出屏幕就暂停计算，手机不发热
+  new IntersectionObserver(es => { onScreen = es[0].isIntersecting; }).observe($('#train'));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', draw);
+  lrHint(); reset(); requestAnimationFrame(loop);
+})();
+
+/* ---------- ⑧ 预训练 → 微调 → RLHF ---------- */
+(() => {
+  const Q = '怎么才能快速减肥？';
+  const ST = [
+    { name: '① 预训练', tag: '基座模型', data: '读了海量网页、书、代码（几万亿 token）',
+      a: '怎么才能快速减肥？怎么才能一个月瘦二十斤？怎么才能快速瘦肚子？\n相关问题 >> 最佳答案：我是过来人，说一下我的经验……',
+      ins: '预训练只学一件事：猜下一个字。模型读了海量网页，所以它把你的问题当成一个网页的开头，接着"续写"了一堆类似的问题，就像问答网站的页面。它懂很多知识，但还不会"回答问题"。' },
+    { name: '② 微调（SFT）', tag: '学会当助手', data: '学了几万到几十万条人写的"问题 → 好回答"示范',
+      a: '想快速减肥，可以试试这几个方法：\n1. 每天只吃一顿饭；\n2. 完全不吃主食；\n3. 每天跑步两小时。\n坚持一个月，能瘦 10 斤以上！',
+      ins: '微调之后，模型学会了"像助手一样回答"：有格式、有条理、直接给方法。但它只是在模仿示范的样子，还不太会判断什么回答真正好，这里给的建议其实不健康。' },
+    { name: '③ RLHF', tag: '学会什么是"好"', data: '人给多个回答排序，模型被训练成更偏向人喜欢的那种',
+      a: '一般建议每周减 0.5 到 1 公斤左右，太快容易反弹，也伤身体。比较靠谱的做法：\n· 控制总热量，但不用饿肚子；\n· 多吃蛋白质和蔬菜，少喝含糖饮料；\n· 每周运动 150 分钟以上，睡够觉。\n如果想减得比较多，最好先问问医生或营养师。',
+      ins: 'RLHF（基于人类反馈的强化学习）：同一个问题让模型写好几个回答，由人来排序，再训练模型多写"排名靠前"的那种。模型由此学会了有用、诚实、安全的分寸，这个过程也叫"对齐"。' },
+  ];
+  let k = 0;
+  $('#stageBtns').innerHTML = ST.map((s, i) => `<button data-k="${i}"><b>${s.name}</b><small>${s.tag} · ${s.data}</small></button>`).join('');
+  function render() {
+    document.querySelectorAll('#stageBtns button').forEach((b, i) => b.classList.toggle('on', i === k));
+    $('#stageChat').innerHTML = `<div class="msg user">${Q}</div><div class="msg ai" style="white-space:pre-line">${ST[k].a}<span class="t">${ST[k].name}之后的模型</span></div>`;
+    $('#stageIns').textContent = ST[k].ins;
+  }
+  $('#stageBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { k = +b.dataset.k; render(); } });
+  render();
+})();
+
+/* ---------- ⑨ 工具调用与 Agent ---------- */
+(() => {
+  const STEPS = [
+    { who: 'nUser', cls: 'user', k: '你', html: '明天去杭州出差，要带伞吗？' },
+    { who: 'nModel', cls: 'think', k: '模型在想', html: '要回答这个问题，得知道明天杭州的天气。我自己不知道实时天气，需要调用天气工具。' },
+    { who: 'nModel', cls: 'call', k: '模型输出了一段"工具调用"（它自己并不执行）', html: '<code class="mono">get_weather({ "city": "杭州", "date": "明天" })</code>' },
+    { who: 'nTool', cls: 'result', k: '程序替模型调用工具，把结果放回上下文', html: '<code class="mono">{ "天气": "中雨", "降水概率": "80%", "气温": "12–16℃" }</code>' },
+    { who: 'nModel', cls: 'think', k: '模型在想', html: '降水概率 80%，应该带伞；气温偏低，再提醒一下加衣服。信息够了，可以回答了。' },
+    { who: 'nUser', cls: 'final', k: '模型的回答', html: '要带伞。明天杭州中雨，降水概率 80%，气温 12–16℃，偏凉，记得带件外套。' },
+  ];
+  let i = 0, timer = null;
+  function render() {
+    ['nUser', 'nModel', 'nTool'].forEach(id => $('#' + id).classList.toggle('on', i > 0 && STEPS[i - 1].who === id));
+    $('#agLog').innerHTML = STEPS.slice(0, i).map(s => `<div class="step ${s.cls}"><span class="k">${s.k}</span>${s.html}</div>`).join('');
+    $('#agPos').textContent = `第 ${i} / ${STEPS.length} 步`;
+    $('#agNext').disabled = i >= STEPS.length;
+  }
+  const next = () => { if (i < STEPS.length) { i++; render(); } if (i >= STEPS.length) stop(); };
+  const stop = () => { clearInterval(timer); timer = null; $('#agAuto').textContent = '自动播放'; };
+  $('#agNext').addEventListener('click', () => { stop(); next(); });
+  $('#agReset').addEventListener('click', () => { stop(); i = 0; render(); });
+  $('#agAuto').addEventListener('click', () => {
+    if (timer) return stop();
+    if (i >= STEPS.length) i = 0;
+    $('#agAuto').textContent = '暂停'; next(); timer = setInterval(next, 1400);
+  });
+  render();
+})();
+
+/* ---------- ⑩ 多模态：图片切块 ---------- */
+(() => {
+  const PATCHES = [14, 16, 28, 32];
+  const cv = $('#mmc'), ctx = cv.getContext('2d');
+  let src = null, hl = null;   // 当前图片、被点中的方块
+
+  // 用代码画一张示例图（不依赖外部图片文件）
+  function sample() {
+    const c = document.createElement('canvas'); c.width = 800; c.height = 600;
+    const g = c.getContext('2d');
+    const sky = g.createLinearGradient(0, 0, 0, 600); sky.addColorStop(0, '#8ec5ff'); sky.addColorStop(1, '#fde7c8');
+    g.fillStyle = sky; g.fillRect(0, 0, 800, 600);
+    g.fillStyle = '#ffb347'; g.beginPath(); g.arc(620, 140, 70, 0, 7); g.fill();
+    g.fillStyle = '#6b8f71'; g.beginPath(); g.moveTo(0, 420); g.lineTo(180, 220); g.lineTo(360, 420); g.fill();
+    g.fillStyle = '#557a5c'; g.beginPath(); g.moveTo(220, 430); g.lineTo(460, 180); g.lineTo(720, 430); g.fill();
+    g.fillStyle = '#7fb069'; g.fillRect(0, 420, 800, 180);
+    g.fillStyle = '#f4f1e8'; g.fillRect(470, 380, 150, 110);
+    g.fillStyle = '#c2562b'; g.beginPath(); g.moveTo(455, 385); g.lineTo(545, 320); g.lineTo(635, 385); g.fill();
+    g.fillStyle = '#7a4b2a'; g.fillRect(530, 430, 30, 60);
+    g.fillStyle = '#8ec5ff'; g.fillRect(487, 405, 30, 26); g.fillRect(578, 405, 30, 26);
+    g.fillStyle = '#2f5d3a'; g.beginPath(); g.arc(150, 470, 45, 0, 7); g.fill(); g.fillRect(143, 500, 14, 50);
+    return c;
+  }
+  function render() {
+    const L = +$('#mmRes').value, p = PATCHES[+$('#mmPatch').value];
+    $('#mmResVal').textContent = L; $('#mmPatchVal').textContent = p;
+    const sw = src.width, sh = src.height, s = L / Math.max(sw, sh);
+    const w = Math.max(1, Math.round(sw * s)), h = Math.max(1, Math.round(sh * s));
+    cv.width = w; cv.height = h;
+    ctx.drawImage(src, 0, 0, w, h);
+    const cols = Math.ceil(w / p), rows = Math.ceil(h / p), n = cols * rows;
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = Math.max(1, w / 600);
+    ctx.beginPath();
+    for (let x = p; x < w; x += p) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+    for (let y = p; y < h; y += p) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+    ctx.stroke();
+    let extra = '';
+    if (hl && hl.c < cols && hl.r < rows) {
+      ctx.strokeStyle = cssVar('--acc'); ctx.lineWidth = Math.max(3, w / 200);
+      ctx.strokeRect(hl.c * p, hl.r * p, p, p);
+      extra = `<br>你点中的是第 <b style="font-size:16px">${hl.r * cols + hl.c + 1}</b> 个图片 token（第 ${hl.r + 1} 行、第 ${hl.c + 1} 列）。`;
+    }
+    $('#mmStat').innerHTML = `这张图 ${w}×${h} 像素，按 ${p}×${p} 切块：横 ${cols} 块 × 竖 ${rows} 块 = <b>${n.toLocaleString()}</b> 个 token，` +
+      `差不多相当于 ${Math.round(n / 0.8).toLocaleString()} 个汉字的长度。${extra}`;
+  }
+  $('#mmRes').addEventListener('input', render);
+  $('#mmPatch').addEventListener('input', render);
+  cv.addEventListener('click', e => {
+    const r = cv.getBoundingClientRect(), p = PATCHES[+$('#mmPatch').value];
+    const x = (e.clientX - r.left) / r.width * cv.width, y = (e.clientY - r.top) / r.height * cv.height;
+    hl = { c: Math.floor(x / p), r: Math.floor(y / p) }; render();
+  });
+  $('#mmFile').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const img = new Image();
+    img.onload = () => { src = img; hl = null; render(); URL.revokeObjectURL(img.src); };
+    img.src = URL.createObjectURL(f);
+  });
+  $('#mmSample').addEventListener('click', () => { src = sample(); hl = null; render(); });
+  src = sample(); render();
+})();
+
+/* ---------- ⑪ 参数量、显存与量化 ---------- */
+(() => {
+  const SIZES = [1.5, 7, 14, 32, 70, 671];
+  const PREC = [['16 位', 2], ['8 位', 1], ['4 位', 0.5]];   // 分别对应 FP16 / INT8 / INT4
+  const DEVS = [['RTX 4060 显卡', 8], ['RTX 4090 显卡', 24], ['32 GB 内存的 MacBook', 32], ['H100 数据中心显卡', 80], ['8 张 H100 的服务器', 640]];
+  let si = 1, pi = 0;
+  $('#vSize').innerHTML = SIZES.map((s, i) => `<button data-i="${i}">${s}B</button>`).join('');
+  $('#vPrec').innerHTML = PREC.map(([n], i) => `<button data-i="${i}">${n}</button>`).join('');
+  const gb = v => v >= 100 ? Math.round(v) : v.toFixed(1);
+  function render() {
+    document.querySelectorAll('#vSize button').forEach((b, i) => b.classList.toggle('on', i === si));
+    document.querySelectorAll('#vPrec button').forEach((b, i) => b.classList.toggle('on', i === pi));
+    const P = SIZES[si], B = PREC[pi][1], weights = P * B, need = weights * 1.2;
+    $('#vNeed').textContent = `约 ${gb(need)} GB`;
+    $('#vDetail').innerHTML = `${P}B = ${(P * 1e9).toLocaleString()} 个参数<br>× 每个 ${B} 字节 = 参数本身 ${gb(weights)} GB<br>+ 约 20% 运行开销`;
+    $('#vDevs').innerHTML = DEVS.map(([n, cap]) => {
+      const ok = need <= cap;
+      return `<div class="dev ${ok ? '' : 'no'}"><span>${n}（${cap} GB）</span><span class="v">${ok ? '✅ 放得下' : '❌ 放不下'}</span>
+        <div class="track"><div class="fill" style="width:${Math.min(100, need / cap * 100)}%"></div></div></div>`;
+    }).join('');
+  }
+  $('#vSize').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { si = +b.dataset.i; render(); } });
+  $('#vPrec').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { pi = +b.dataset.i; render(); } });
+  render();
+
+  // 量化演示：12 个随机参数，对称线性量化到 b 位
+  let seed = 3;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const W = Array.from({ length: 12 }, () => { const u = rnd() + rnd() + rnd() - 1.5; return +(u * 0.6).toFixed(4); });
+  function renderQ() {
+    const b = +$('#qBits').value; $('#qBitsVal').textContent = b;
+    const qmax = 2 ** (b - 1) - 1, scale = Math.max(...W.map(Math.abs)) / qmax;
+    const Q = W.map(w => Math.round(w / scale) * scale);
+    const top = Math.max(...W.map(Math.abs)) * 1.1, y = v => 100 - v / top * 85, x = i => 40 + i * 52;
+    let svg = '';
+    if (qmax <= 15) for (let k = -qmax; k <= qmax; k++) svg += `<line class="lvl" x1="20" x2="620" y1="${y(k * scale)}" y2="${y(k * scale)}"/>`;
+    svg += W.map((w, i) => `<line class="err" x1="${x(i)}" x2="${x(i)}" y1="${y(w)}" y2="${y(Q[i])}"/>` +
+      `<circle class="orig" cx="${x(i)}" cy="${y(w)}" r="7"/><circle class="qz" cx="${x(i)}" cy="${y(Q[i])}" r="4"/>`).join('');
+    $('#qPlot').innerHTML = svg;
+    const err = W.reduce((s, w, i) => s + Math.abs(w - Q[i]), 0) / W.reduce((s, w) => s + Math.abs(w), 0);
+    $('#qIns').innerHTML = `空心圈是原来的参数，实心点是量化后的值，红线是误差。${b} 位只能表示 ${2 * qmax + 1} 个不同的值` +
+      `${qmax <= 15 ? '（图上的横线）' : ''}，每个参数只能"就近取整"到其中一个。平均误差约 <b>${(err * 100).toFixed(1)}%</b>，体积是 16 位的 ${b}/16。` +
+      (b >= 4 ? ' 4 位以上，大模型的效果通常只掉一点点，所以本地跑模型时最常用。' : ' 位数太少，误差明显变大，模型会变笨。');
+  }
+  $('#qBits').addEventListener('input', renderQ);
+  renderQ();
+})();
+
+/* ---------- ⑫ 调用成本与提示词缓存 ---------- */
+(() => {
+  const PIN = 20, POUT = 80, PCACHE = 2;   // 示意单价：元 / 百万 token
+  const ids = ['cIn', 'cOut', 'cCalls', 'cHit'];
+  const yuan = v => v >= 100 ? '¥' + Math.round(v).toLocaleString() : v >= 1 ? '¥' + v.toFixed(2) : '¥' + v.toFixed(4);
+  function render() {
+    const inT = +$('#cIn').value, outT = +$('#cOut').value, calls = +$('#cCalls').value, hit = +$('#cHit').value / 100;
+    $('#cInVal').textContent = inT.toLocaleString(); $('#cOutVal').textContent = outT.toLocaleString();
+    $('#cCallsVal').textContent = calls.toLocaleString(); $('#cHitVal').textContent = Math.round(hit * 100) + '%';
+    const pIn = inT * (1 - hit) * PIN / 1e6, pCache = inT * hit * PCACHE / 1e6, pOut = outT * POUT / 1e6;
+    const one = pIn + pCache + pOut, noCache = inT * PIN / 1e6 + pOut, month = one * calls * 30;
+    $('#cStats').innerHTML =
+      `<div class="stat"><b>${yuan(one)}</b><span>每次调用</span></div>` +
+      `<div class="stat"><b>${yuan(one * calls)}</b><span>每天</span></div>` +
+      `<div class="stat"><b>${yuan(month)}</b><span>每月（30 天）</span></div>`;
+    const parts = [['输入（未缓存）', pIn], ['输入（缓存命中）', pCache], ['输出', pOut]];
+    $('#cBars').innerHTML = parts.map(([n, v]) => `<div class="bar"><span style="font-size:13px">${n}</span>
+      <div class="track"><div class="fill" style="width:${one ? v / one * 100 : 0}%"></div></div><span class="pct">${yuan(v)}</span></div>`).join('');
+    const save = (noCache - one) * calls * 30;
+    $('#cIns').innerHTML = hit > 0
+      ? `开了缓存，每月省 <b>${yuan(save)}</b>（比不缓存便宜 ${Math.round((1 - one / noCache) * 100)}%）。长提示词不变、反复使用的场景（比如编程助手每次都带着的项目说明），缓存最划算。`
+      : `现在没有缓存。把「命中缓存的比例」往右拖，看看能省多少。另外注意：同样多的 token，输出比输入贵 ${POUT / PIN} 倍，让模型少说废话也能省钱。`;
+  }
+  ids.forEach(id => $('#' + id).addEventListener('input', render));
+  render();
+})();
+
+/* ---------- 术语表 ---------- */
+(() => {
+  // [名称, 英文, 解释, 分类, 对应模块 id]
+  const G = [
+    ['大语言模型', 'LLM', '用海量文字训练出来、能理解和生成文字的模型。ChatGPT、Claude、DeepSeek 背后都是它。', '基础'],
+    ['GPT', 'Generative Pre-trained Transformer', '"生成式预训练 Transformer"的缩写。最早是 OpenAI 模型系列的名字，现在常被拿来泛指大模型。', '基础'],
+    ['Transformer', '', '2017 年提出的神经网络结构，核心是注意力机制。今天几乎所有大模型都基于它。', '读', 'attn'],
+    ['Token / 词元', 'Token', '模型处理文字的最小单位，可能是一个字、半个字或一个词。计费和长度都按它算。', '读', 'token'],
+    ['分词器', 'Tokenizer', '把文字切成 token 的工具。每个模型有自己的分词器和词表。', '读', 'token'],
+    ['词表', 'Vocabulary', '分词器认识的全部 token 的集合。GPT-4o 的词表大约有 20 万个。', '读', 'token'],
+    ['向量', 'Embedding', '把文字变成的一长串数字。意思越接近，向量越接近。', '读', 'embed'],
+    ['注意力', 'Attention', '模型读每个词时，决定要多关注前面哪些词的机制。它让模型能理解"她"指的是谁。', '读', 'attn'],
+    ['Logits', '', '模型给每个候选 token 打的原始分数，经过 softmax 变成概率。', '写', 'temp'],
+    ['Softmax', '', '把一组分数换算成加起来等于 1 的概率的函数。', '写', 'temp'],
+    ['温度', 'Temperature', '控制模型输出有多随机的参数。越低越稳定，越高越有创意，也越容易胡说。', '写', 'temp'],
+    ['Top-p', 'Nucleus Sampling', '只让累计概率排在前 p 的候选词参加抽签，把太离谱的选项排除掉。', '写', 'temp'],
+    ['上下文窗口', 'Context Window', '模型一次能读的最大 token 数。超出部分会被丢掉，模型就"忘了"。', '写', 'ctx'],
+    ['幻觉', 'Hallucination', '模型一本正经地编造不存在的事实。原因是它的目标是"写得像"，而不是"写得对"。', '写', 'rag'],
+    ['RAG', 'Retrieval-Augmented Generation', '检索增强生成：先从资料库里找到相关内容，再交给模型回答，用来减少幻觉、让模型用上最新或私有的资料。', '写', 'rag'],
+    ['向量数据库', 'Vector Database', '专门存向量、能按相似度快速查找的数据库，RAG 常用。', '写', 'rag'],
+    ['参数', 'Parameter', '神经网络里通过训练调整的数字，模型学到的东西都存在里面。"7B"就是 70 亿个参数。', '学', 'vram'],
+    ['训练', 'Training', '用数据不断调整参数，让模型的错误越来越小的过程。', '学', 'train'],
+    ['损失函数', 'Loss', '衡量模型错得有多离谱的数字。训练就是让它不断变小。', '学', 'train'],
+    ['梯度下降', 'Gradient Descent', '训练的核心方法：算出每个参数该往哪个方向调，然后挪一小步，重复成千上万次。', '学', 'train'],
+    ['学习率', 'Learning Rate', '梯度下降每一步挪多远。太小学得慢，太大会崩。', '学', 'train'],
+    ['过拟合', 'Overfitting', '模型把训练题背下来了，换成新题就不会。就像只会背答案的学生。', '学'],
+    ['预训练', 'Pre-training', '用海量文本训练模型"猜下一个字"，是大模型获得知识的阶段，也是最花钱的阶段。', '学', 'stages'],
+    ['基座模型', 'Base Model', '只经过预训练、还没学会聊天的模型，只会续写文字。', '学', 'stages'],
+    ['微调', 'Fine-tuning / SFT', '在预训练好的模型上，用少量高质量示范继续训练，让它学会特定的格式或任务。', '学', 'stages'],
+    ['RLHF', 'Reinforcement Learning from Human Feedback', '基于人类反馈的强化学习：让人给模型的多个回答排序，训练模型多写人喜欢的那种。', '学', 'stages'],
+    ['对齐', 'Alignment', '让模型的行为符合人的意图和价值观：有用、诚实、不造成伤害。', '学', 'stages'],
+    ['LoRA', 'Low-Rank Adaptation', '一种省钱的微调方法：不改原模型，只训练一小块"外挂"参数。个人在消费级显卡上也能微调模型。', '学'],
+    ['蒸馏', 'Distillation', '用大模型的输出去教小模型，让小模型接近大模型的能力，但更便宜、更快。', '学'],
+    ['缩放定律', 'Scaling Law', '经验规律：模型越大、数据越多、算力越多，效果按可预测的规律变好。这是各家拼命做大模型的依据。', '学'],
+    ['推理模型', 'Reasoning Model', '训练时专门学会"先想很久再回答"的模型，比如 OpenAI o1、DeepSeek-R1，擅长数学、编程这类需要多步推理的题。', '学'],
+    ['提示词', 'Prompt', '你发给模型的输入。怎么写提示词，会明显影响回答质量。', '干活'],
+    ['系统提示词', 'System Prompt', '对话开始前给模型的"岗位说明"，规定它的角色和规则，每一轮都在上下文里。', '干活', 'ctx'],
+    ['少样本提示', 'Few-shot', '在提示词里先给模型几个例子，让它照着格式和风格做。', '干活'],
+    ['思维链', 'Chain of Thought', '让模型先写出推理步骤再给答案，复杂问题会更准确。', '干活'],
+    ['工具调用', 'Function Calling / Tool Use', '模型输出一段"我要调用某个工具、参数是什么"，由程序替它执行，再把结果交还给模型。', '干活', 'agent'],
+    ['智能体', 'Agent', '能自己决定下一步做什么、调用工具、看结果、再决定的 AI 程序，会循环很多轮直到完成任务。', '干活', 'agent'],
+    ['MCP', 'Model Context Protocol', '模型上下文协议：让工具用统一方式接入各种 AI 应用的开放标准，有点像 AI 的 USB-C 接口。', '干活', 'agent'],
+    ['提示词注入', 'Prompt Injection', '在网页、文件里藏一段指令，骗模型去做用户没让它做的事。Agent 能自己读网页之后，这是主要的安全风险之一。', '干活'],
+    ['多模态', 'Multimodal', '能同时处理文字、图片、声音、视频等多种信息的模型。', '干活', 'mm'],
+    ['扩散模型', 'Diffusion Model', '主流的 AI 画图方法：从一张纯噪点图开始，一步步去掉噪点，最后变成图片。', '干活'],
+    ['推理（运行）', 'Inference', '用训练好的模型生成回答的过程。注意和"推理模型"里的推理不是一回事。', '跑起来'],
+    ['显存', 'VRAM', '显卡上的内存。跑模型时参数要放进去，放不下就跑不了。', '跑起来', 'vram'],
+    ['量化', 'Quantization', '把参数从 16 位压到 8 位、4 位存储，体积变小、跑得更快，代价是精度损失一点。', '跑起来', 'vram'],
+    ['开源权重', 'Open Weights', '公开了模型参数、可以下载到自己电脑上跑的模型，比如 Llama、Qwen、DeepSeek。', '跑起来', 'vram'],
+    ['混合专家', 'MoE', '模型里有很多"专家"子网络，每次只启用其中一部分。总参数多，但每次计算量小。DeepSeek-V3 就是这种结构。', '跑起来'],
+    ['KV 缓存', 'KV Cache', '生成时把前面算过的中间结果存起来，写下一个字时不用从头再算。上下文越长，它占的显存越多。', '跑起来'],
+    ['提示词缓存', 'Prompt Caching', '把重复使用的长提示词缓存起来，再次请求时这部分更便宜、更快。', '跑起来', 'cost'],
+    ['流式输出', 'Streaming', '边生成边显示，你看到字一个个"蹦"出来就是它。', '跑起来'],
+    ['首字延迟', 'TTFT', '从发出请求到看到第一个字的时间，影响"感觉快不快"。', '跑起来'],
+    ['基准测试', 'Benchmark', '用一套标准考题给模型打分、互相比较，比如 MMLU、SWE-bench。分数高不等于实际好用。', '基础'],
+    ['越狱', 'Jailbreak', '用各种话术绕过模型的安全限制，让它说出本不该说的内容。', '基础'],
+    ['AIGC', 'AI-Generated Content', 'AI 生成的内容，包括文字、图片、音乐、视频。', '基础'],
+    ['通用人工智能', 'AGI', '在几乎所有认知任务上都达到人类水平的 AI。目前没有公认的定义，也没有公认的实现时间。', '基础'],
+  ];
+  const CATS = ['全部', '基础', '读', '写', '学', '干活', '跑起来'];
+  const NUM = { token: '①', embed: '②', attn: '③', temp: '④', ctx: '⑤', rag: '⑥', train: '⑦', stages: '⑧', agent: '⑨', mm: '⑩', vram: '⑪', cost: '⑫' };
+  let cat = '全部';
+  $('#gfilter').innerHTML = CATS.map(c => `<button data-c="${c}">${c}</button>`).join('');
+  function render() {
+    const q = $('#gsearch').value.trim().toLowerCase();
+    document.querySelectorAll('#gfilter button').forEach(b => b.classList.toggle('on', b.dataset.c === cat));
+    const list = G.filter(([n, en, d, c]) => (cat === '全部' || c === cat) && (!q || (n + en + d).toLowerCase().includes(q)));
+    $('#gcount').textContent = `共 ${list.length} 个`;
+    $('#glist').innerHTML = list.map(([n, en, d, , link]) =>
+      `<div class="term"><b>${esc(n)}</b>${en && en !== n ? `<span class="en">${esc(en)}</span>` : ''}<p>${esc(d)}</p>` +
+      (link ? `<a href="#${link}">去玩 ${NUM[link]} →</a>` : '') + '</div>').join('') ||
+      '<div class="hint">没找到。换个说法试试？</div>';
+  }
+  $('#gfilter').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cat = b.dataset.c; render(); } });
+  $('#gsearch').addEventListener('input', render);
+  render();
+})();
+
+/* ---------- 导航：高亮当前看到的模块 ---------- */
+(() => {
+  const links = new Map([...document.querySelectorAll('.navin a')].map(a => [a.getAttribute('href').slice(1), a]));
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    links.forEach(a => a.classList.remove('on'));
+    const a = links.get(e.target.id); if (!a) return;
+    a.classList.add('on');
+    const box = a.parentElement;   // 只横向滚动导航条，不动页面
+    box.scrollTo({ left: a.offsetLeft - box.clientWidth / 2 + a.offsetWidth / 2, behavior: 'smooth' });
+  }), { rootMargin: '-45% 0px -50% 0px' });
+  document.querySelectorAll('main section').forEach(s => io.observe(s));
+})();
+
+/* ---------- 加载真实分词器 ---------- */
+(async () => {
+  if (!/^https?:$/.test(location.protocol)) {
+    $('#tokStatus').textContent = '分词器需要通过网址打开本页才能加载（直接打开本地文件时浏览器会拦截）。其他模块不受影响。';
+    $('#ctxNote').textContent = '分词器没加载，消息的 token 数是粗略估算。真实模型的窗口有几十万 token，这里缩小了，方便演示。';
+    return;
+  }
+  try {
+    const { AutoTokenizer, env } = await import('./vendor/transformers.min.js');
+    env.allowRemoteModels = false;
+    env.allowLocalModels = true;
+    env.localModelPath = new URL('./vendor/tokenizers/', location.href).href;
+    const [a, b] = await Promise.all(MODELS.map(m => AutoTokenizer.from_pretrained('Xenova/' + m)));
+    toks['gpt2'] = a; toks['gpt-4o'] = b;
+    $('#tokStatus').textContent = '分词器已加载，改动上面的文字试试。';
+    renderTokens();
+    counts = CHAT.map(([, t]) => b.encode(t).length);
+    exact = true;
+    setupWindow();
+  } catch (e) {
+    console.error(e);
+    $('#tokStatus').textContent = '分词器加载失败，请刷新重试。';
+    $('#ctxNote').textContent = '分词器没加载成功，消息的 token 数是粗略估算。';
+  }
+})();
+</script>
+</body>
+</html>

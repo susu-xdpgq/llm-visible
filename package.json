@@ -1,0 +1,11 @@
+{
+  "name": "llm-visible",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:data": "node scripts/build-embeddings.mjs"
+  },
+  "devDependencies": {
+    "@huggingface/transformers": "3.7.1"
+  }
+}
